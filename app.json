@@ -24,7 +24,14 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "DevCircle needs access to your photos to allow you to attach project images and screenshots to your posts.",
+          "cameraPermission": "DevCircle needs access to your camera to allow you to take and attach photos to your posts."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

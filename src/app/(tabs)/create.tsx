@@ -14,6 +14,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { Radius, Spacing } from '@/constants/theme';
 import { Button } from '@/components/Button';
 import { PostCard } from '@/components/PostCard';
@@ -104,6 +105,141 @@ export default function CreatePostScreen() {
   const [mediaAttachmentType, setMediaAttachmentType] = useState<'none' | 'photo' | 'video'>('none');
   const [videoUrl, setVideoUrl] = useState('');
   const [videoDuration, setVideoDuration] = useState('0:45');
+  const [mediaSourceName, setMediaSourceName] = useState('');
+
+  // Device upload helpers
+  const handlePickImageFromDevice = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert(
+          'Permission Needed',
+          'Please allow DevCircle access to your photos to upload pictures from your device.'
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setImageUrl(asset.uri);
+        setMediaAttachmentType('photo');
+        setMediaSourceName(asset.fileName || 'Device Photo');
+      }
+    } catch (e) {
+      console.warn('Error picking image from device', e);
+      Alert.alert('Error', 'Could not open photo library.');
+    }
+  };
+
+  const handleTakePhotoFromCamera = async () => {
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert(
+          'Camera Permission Needed',
+          'Please allow DevCircle access to your camera to take a photo.'
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setImageUrl(asset.uri);
+        setMediaAttachmentType('photo');
+        setMediaSourceName('Camera Photo');
+      }
+    } catch (e) {
+      console.warn('Error launching camera', e);
+      Alert.alert('Error', 'Could not open camera.');
+    }
+  };
+
+  const handlePickVideoFromDevice = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert(
+          'Permission Needed',
+          'Please allow DevCircle access to your media library to upload video from your device.'
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['videos'],
+        allowsEditing: true,
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setVideoUrl(asset.uri);
+        if (asset.duration) {
+          const totalSec = Math.round(asset.duration > 1000 ? asset.duration / 1000 : asset.duration);
+          const mins = Math.floor(totalSec / 60);
+          const secs = totalSec % 60;
+          setVideoDuration(`${mins}:${secs < 10 ? '0' : ''}${secs}`);
+        }
+        if (!imageUrl) {
+          setImageUrl('https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800');
+        }
+        setMediaAttachmentType('video');
+        setMediaSourceName(asset.fileName || 'Device Video');
+      }
+    } catch (e) {
+      console.warn('Error picking video from device', e);
+      Alert.alert('Error', 'Could not open video library.');
+    }
+  };
+
+  const handleRecordVideoWithCamera = async () => {
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert(
+          'Camera Permission Needed',
+          'Please allow DevCircle access to your camera to record video.'
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['videos'],
+        quality: 0.85,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setVideoUrl(asset.uri);
+        if (asset.duration) {
+          const totalSec = Math.round(asset.duration > 1000 ? asset.duration / 1000 : asset.duration);
+          const mins = Math.floor(totalSec / 60);
+          const secs = totalSec % 60;
+          setVideoDuration(`${mins}:${secs < 10 ? '0' : ''}${secs}`);
+        }
+        if (!imageUrl) {
+          setImageUrl('https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800');
+        }
+        setMediaAttachmentType('video');
+        setMediaSourceName('Recorded Video');
+      }
+    } catch (e) {
+      console.warn('Error recording video', e);
+      Alert.alert('Error', 'Could not open video camera.');
+    }
+  };
 
   // Code snippet state
   const [codeLanguage, setCodeLanguage] = useState<'typescript' | 'javascript' | 'python' | 'go' | 'java'>('typescript');
@@ -618,6 +754,41 @@ export default function CreatePostScreen() {
           ATTACH MEDIA (PICTURE OR VIDEO)
         </Text>
 
+        {/* Quick Upload from Device Shortcuts */}
+        <View style={styles.quickUploadBar}>
+          <TouchableOpacity
+            style={[
+              styles.quickUploadBtn,
+              {
+                backgroundColor: colors.inputBackground,
+                borderColor: mediaAttachmentType === 'photo' ? colors.primary : colors.cardBorder,
+              },
+            ]}
+            onPress={handlePickImageFromDevice}
+            activeOpacity={0.75}>
+            <Ionicons name="images" size={17} color={colors.primary} />
+            <Text style={[styles.quickUploadBtnText, { color: colors.text }]}>
+              + Upload Photo
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.quickUploadBtn,
+              {
+                backgroundColor: colors.inputBackground,
+                borderColor: mediaAttachmentType === 'video' ? colors.primary : colors.cardBorder,
+              },
+            ]}
+            onPress={handlePickVideoFromDevice}
+            activeOpacity={0.75}>
+            <Ionicons name="videocam" size={17} color={colors.primary} />
+            <Text style={[styles.quickUploadBtnText, { color: colors.text }]}>
+              + Upload Video
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Media Type Segmented Pills */}
         <View style={styles.mediaTypeRow}>
           <TouchableOpacity
@@ -639,6 +810,7 @@ export default function CreatePostScreen() {
               setMediaAttachmentType('none');
               setImageUrl('');
               setVideoUrl('');
+              setMediaSourceName('');
             }}>
             <Ionicons
               name="close-circle-outline"
@@ -762,8 +934,53 @@ export default function CreatePostScreen() {
                 borderColor: colors.cardBorder,
               },
             ]}>
+            {/* Direct Device Upload Card */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[
+                styles.deviceUploadCard,
+                {
+                  backgroundColor: colors.inputBackground,
+                  borderColor: colors.primary,
+                },
+              ]}
+              onPress={handlePickImageFromDevice}>
+              <View
+                style={[
+                  styles.deviceUploadIconCircle,
+                  { backgroundColor: 'rgba(25, 230, 140, 0.15)' },
+                ]}>
+                <Ionicons name="images" size={22} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.deviceUploadTitle, { color: colors.text }]}>
+                  Choose Picture from Device
+                </Text>
+                <Text style={[styles.deviceUploadSub, { color: colors.textSecondary }]}>
+                  Select photos or screenshots directly from your gallery
+                </Text>
+              </View>
+              <Ionicons name="arrow-up-circle" size={24} color={colors.primary} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[
+                styles.deviceCameraBtn,
+                {
+                  backgroundColor: colors.inputBackground,
+                  borderColor: colors.cardBorder,
+                },
+              ]}
+              onPress={handleTakePhotoFromCamera}>
+              <Ionicons name="camera-outline" size={16} color={colors.primary} />
+              <Text style={[styles.deviceCameraBtnText, { color: colors.text }]}>
+                Take Photo with Camera
+              </Text>
+            </TouchableOpacity>
+
             <Text style={[styles.presetHeader, { color: colors.textSecondary }]}>
-              QUICK PHOTO PRESETS (TAP TO SELECT)
+              OR SELECT QUICK PHOTO PRESETS
             </Text>
             <ScrollView
               horizontal
@@ -785,7 +1002,10 @@ export default function CreatePostScreen() {
                           : colors.cardBorder,
                       },
                     ]}
-                    onPress={() => setImageUrl(preset.url)}>
+                    onPress={() => {
+                      setImageUrl(preset.url);
+                      setMediaSourceName(preset.label);
+                    }}>
                     <Ionicons
                       name={preset.icon}
                       size={14}
@@ -819,7 +1039,10 @@ export default function CreatePostScreen() {
               placeholder="Or paste custom image URL (https://...)"
               placeholderTextColor={colors.textTertiary}
               value={imageUrl}
-              onChangeText={setImageUrl}
+              onChangeText={(txt) => {
+                setImageUrl(txt);
+                setMediaSourceName('Custom URL');
+              }}
               autoCapitalize="none"
             />
 
@@ -832,11 +1055,20 @@ export default function CreatePostScreen() {
                   contentFit="cover"
                   transition={250}
                 />
+                {mediaSourceName ? (
+                  <View style={styles.deviceSourceBadge}>
+                    <Ionicons name="checkmark-circle" size={12} color="#19E68C" />
+                    <Text style={styles.deviceSourceText} numberOfLines={1}>
+                      {mediaSourceName}
+                    </Text>
+                  </View>
+                ) : null}
                 <TouchableOpacity
                   style={styles.removeMediaBtn}
                   onPress={() => {
                     setImageUrl('');
                     setMediaAttachmentType('none');
+                    setMediaSourceName('');
                   }}>
                   <Ionicons name="trash" size={14} color="#FFFFFF" />
                   <Text style={styles.removeMediaBtnText}>Remove Photo</Text>
@@ -856,8 +1088,53 @@ export default function CreatePostScreen() {
                 borderColor: colors.cardBorder,
               },
             ]}>
+            {/* Direct Device Upload Card */}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[
+                styles.deviceUploadCard,
+                {
+                  backgroundColor: colors.inputBackground,
+                  borderColor: colors.primary,
+                },
+              ]}
+              onPress={handlePickVideoFromDevice}>
+              <View
+                style={[
+                  styles.deviceUploadIconCircle,
+                  { backgroundColor: 'rgba(25, 230, 140, 0.15)' },
+                ]}>
+                <Ionicons name="videocam" size={22} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.deviceUploadTitle, { color: colors.text }]}>
+                  Choose Video from Device
+                </Text>
+                <Text style={[styles.deviceUploadSub, { color: colors.textSecondary }]}>
+                  Upload developer walkthroughs, UI demos, or clips (.mp4, .mov)
+                </Text>
+              </View>
+              <Ionicons name="arrow-up-circle" size={24} color={colors.primary} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[
+                styles.deviceCameraBtn,
+                {
+                  backgroundColor: colors.inputBackground,
+                  borderColor: colors.cardBorder,
+                },
+              ]}
+              onPress={handleRecordVideoWithCamera}>
+              <Ionicons name="radio-button-on-outline" size={16} color={colors.danger} />
+              <Text style={[styles.deviceCameraBtnText, { color: colors.text }]}>
+                Record Video with Camera
+              </Text>
+            </TouchableOpacity>
+
             <Text style={[styles.presetHeader, { color: colors.textSecondary }]}>
-              QUICK VIDEO DEMO PRESETS (TAP TO SELECT)
+              OR SELECT QUICK VIDEO DEMO PRESETS
             </Text>
             <ScrollView
               horizontal
@@ -883,6 +1160,7 @@ export default function CreatePostScreen() {
                       setVideoUrl(preset.videoUrl);
                       setImageUrl(preset.thumbUrl);
                       setVideoDuration(preset.duration);
+                      setMediaSourceName(preset.label);
                     }}>
                     <Ionicons
                       name="videocam"
@@ -917,7 +1195,10 @@ export default function CreatePostScreen() {
               placeholder="Custom video URL (.mp4 / stream)"
               placeholderTextColor={colors.textTertiary}
               value={videoUrl}
-              onChangeText={setVideoUrl}
+              onChangeText={(txt) => {
+                setVideoUrl(txt);
+                setMediaSourceName('Custom Video URL');
+              }}
               autoCapitalize="none"
             />
 
@@ -976,12 +1257,21 @@ export default function CreatePostScreen() {
                 <View style={styles.durationPillPreview}>
                   <Text style={styles.durationPillText}>{videoDuration || '0:45'}</Text>
                 </View>
+                {mediaSourceName ? (
+                  <View style={styles.deviceSourceBadge}>
+                    <Ionicons name="checkmark-circle" size={12} color="#19E68C" />
+                    <Text style={styles.deviceSourceText} numberOfLines={1}>
+                      {mediaSourceName}
+                    </Text>
+                  </View>
+                ) : null}
                 <TouchableOpacity
                   style={styles.removeMediaBtn}
                   onPress={() => {
                     setVideoUrl('');
                     setImageUrl('');
                     setMediaAttachmentType('none');
+                    setMediaSourceName('');
                   }}>
                   <Ionicons name="trash" size={14} color="#FFFFFF" />
                   <Text style={styles.removeMediaBtnText}>Remove Video</Text>
@@ -1500,5 +1790,84 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  quickUploadBar: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  quickUploadBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+  },
+  quickUploadBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  deviceUploadCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+    marginBottom: 8,
+  },
+  deviceUploadIconCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deviceUploadTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  deviceUploadSub: {
+    fontSize: 11.5,
+    lineHeight: 15,
+  },
+  deviceCameraBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: Radius.sm,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  deviceCameraBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  deviceSourceBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    backgroundColor: 'rgba(7, 17, 31, 0.9)',
+    borderWidth: 1,
+    borderColor: '#19E68C',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+  },
+  deviceSourceText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#19E68C',
   },
 });
