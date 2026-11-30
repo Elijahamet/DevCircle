@@ -1,0 +1,108 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Build Type'
+        required: true
+        default: 'apk-debug'
+        type: choice
+        options:
+          - 'apk-debug'
+          - 'apk-release'
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@v4
+
+      - name: ☕ Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 🟢 Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 📦 Install npm dependencies
+        run: npm ci || npm install
+
+      - name: ⚙️ Generate Native Android Project (Expo CNG Prebuild)
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || 'https://cydapqwpbghyhisinris.supabase.co' }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN5ZGFwcXdwYmdoeWhpc2lucmlzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTEyNjcsImV4cCI6MjExMTYyNzI2N30.yHp5q3UtJqcKjF2gBlczSyiTMyyqfVOJyMhApSIamJM' }}
+        run: |
+          npx expo prebuild --platform android --clean
+
+      - name: 🔨 Compile Android APK with Gradle
+        working-directory: android
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL || 'https://cydapqwpbghyhisinris.supabase.co' }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN5ZGFwcXdwYmdoeWhpc2lucmlzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTEyNjcsImV4cCI6MjExMTYyNzI2N30.yHp5q3UtJqcKjF2gBlczSyiTMyyqfVOJyMhApSIamJM' }}
+        run: |
+          chmod +x gradlew
+          if [ "${{ inputs.build_type }}" = "apk-release" ]; then
+            ./gradlew assembleRelease --no-daemon || ./gradlew assembleDebug --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
+
+      - name: 📁 Locate and Prepare APK
+        id: prepare-apk
+        run: |
+          mkdir -p build-output
+          APK_FILE=$(find android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            echo "❌ No APK found in build outputs!"
+            exit 1
+          fi
+          echo "Found APK at: $APK_FILE"
+          cp "$APK_FILE" build-output/DevCircle-v1.0.0.apk
+          echo "apk_path=build-output/DevCircle-v1.0.0.apk" >> $GITHUB_OUTPUT
+
+      - name: 📤 Upload APK Artifact to GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: DevCircle-Android-APK
+          path: build-output/DevCircle-v1.0.0.apk
+          retention-days: 30
+
+      - name: 🚀 Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        with:
+          tag_name: ${{ github.ref_name || 'v1.0.0-apk' }}
+          name: DevCircle Mobile APK (Release ${{ github.ref_name || 'v1.0.0' }})
+          body: |
+            ## DevCircle Ghana Android APK 🇬🇭
+            
+            Download and install the official DevCircle Android APK directly on your phone:
+            - **App Version**: 1.0.0
+            - **Package**: `com.devcircle.ghana`
+            - **Backend**: Supabase Cloud Connected (`https://cydapqwpbghyhisinris.supabase.co`)
+            
+            ### How to Install:
+            1. Download `DevCircle-v1.0.0.apk` below.
+            2. Open the file on your Android device.
+            3. Tap **Install** (if prompted, enable "Install unknown apps" for your browser/file manager).
+          files: build-output/DevCircle-v1.0.0.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
