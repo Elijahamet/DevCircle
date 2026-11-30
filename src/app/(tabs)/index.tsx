@@ -15,7 +15,6 @@ import { AppHeader } from '@/components/AppHeader';
 import { FilterPills, FilterItem } from '@/components/FilterPills';
 import { PostCard } from '@/components/PostCard';
 import { EmptyState } from '@/components/EmptyState';
-import { GhanaTechLiveRadar } from '@/components/GhanaTechLiveRadar';
 import { useDevCircle } from '@/context/DevCircleContext';
 import { Post, PostCategory } from '@/types';
 
@@ -61,9 +60,6 @@ export default function HomeFeedScreen() {
 
   const ListHeader = () => (
     <View style={styles.listHeaderContainer}>
-      {/* Live Ghana Developer Radar & Activity Pulse */}
-      <GhanaTechLiveRadar />
-
       {/* Featured Community Banner */}
       {showFeaturedBanner && (
         <View
