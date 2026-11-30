@@ -18,6 +18,7 @@ import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { CodeBlock } from './CodeBlock';
 import { ReactionBurst } from './ReactionBurst';
+import { ReactionDock, ReactionEmoji } from './ReactionDock';
 import { useDevCircle } from '@/context/DevCircleContext';
 
 interface PostCardProps {
@@ -32,6 +33,8 @@ export const PostCard: React.FC<PostCardProps> = ({
   const router = useRouter();
   const { currentUser, deletePost, toggleLikePost, toggleBookmarkPost, colors } = useDevCircle();
   const [showOptions, setShowOptions] = useState(false);
+  const [selectedReaction, setSelectedReaction] = useState<ReactionEmoji | null>(null);
+  const [dockVisible, setDockVisible] = useState(false);
   const isNative = Platform.OS !== 'web';
 
   const [likeBurstTrigger, setLikeBurstTrigger] = useState(0);
@@ -416,10 +419,24 @@ export const PostCard: React.FC<PostCardProps> = ({
 
       {/* Action Footer */}
       <View style={[styles.footerRow, { borderTopColor: colors.cardBorder }]}>
+        {/* Animated Reaction Dock */}
+        <ReactionDock
+          visible={dockVisible}
+          onClose={() => setDockVisible(false)}
+          onSelectReaction={(emoji) => {
+            setSelectedReaction(emoji);
+            if (!post.isLiked) {
+              handleLike();
+            }
+          }}
+          currentReaction={selectedReaction || undefined}
+        />
+
         <TouchableOpacity
           style={styles.actionBtn}
           activeOpacity={0.7}
-          onPress={handleLike}>
+          onPress={handleLike}
+          onLongPress={() => setDockVisible(true)}>
           <View style={{ alignItems: 'center', justifyContent: 'center' }}>
             <ReactionBurst
               triggerKey={likeBurstTrigger}
@@ -427,11 +444,15 @@ export const PostCard: React.FC<PostCardProps> = ({
               size={36}
             />
             <Animated.View style={{ transform: [{ scale: likeScale }] }}>
-              <Ionicons
-                name={post.isLiked ? 'heart' : 'heart-outline'}
-                size={19}
-                color={post.isLiked ? colors.danger : colors.textSecondary}
-              />
+              {selectedReaction ? (
+                <Text style={{ fontSize: 16 }}>{selectedReaction}</Text>
+              ) : (
+                <Ionicons
+                  name={post.isLiked ? 'heart' : 'heart-outline'}
+                  size={19}
+                  color={post.isLiked ? colors.danger : colors.textSecondary}
+                />
+              )}
             </Animated.View>
           </View>
           <Text

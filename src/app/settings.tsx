@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Radius, Spacing } from '@/constants/theme';
 import { DevCircleLogo } from '@/components/DevCircleLogo';
 import { useDevCircle } from '@/context/DevCircleContext';
+import { isSupabaseConfigured } from '@/lib/supabase';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -280,6 +281,82 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* Cloud Backend (Supabase) */}
+        <Text style={styles.groupLabel}>CLOUD BACKEND (SUPABASE)</Text>
+        <View style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+          <View style={[styles.itemRow, { borderBottomColor: colors.border }]}>
+            <View style={[styles.itemIconWrap, { backgroundColor: 'rgba(56, 189, 248, 0.15)' }]}>
+              <Ionicons name="cloud-done-outline" size={18} color="#38BDF8" />
+            </View>
+            <View style={styles.itemTextWrap}>
+              <Text style={[styles.itemTitle, { color: colors.text }]}>Supabase Status</Text>
+              <Text style={[styles.itemSubtitle, { color: isSupabaseConfigured() ? colors.primary : colors.textSecondary }]}>
+                {isSupabaseConfigured()
+                  ? '⚡ Connected to Supabase Cloud'
+                  : '🟢 Active (Local Real-Time Storage • Supabase Ready)'}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.statusBadge,
+                {
+                  backgroundColor: isSupabaseConfigured() ? `${colors.primary}20` : 'rgba(56, 189, 248, 0.15)',
+                  borderColor: isSupabaseConfigured() ? colors.primary : '#38BDF8',
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.statusBadgeText,
+                  { color: isSupabaseConfigured() ? colors.primary : '#38BDF8' },
+                ]}>
+                {isSupabaseConfigured() ? 'LINKED' : 'READY'}
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.itemRow, { borderBottomWidth: 0 }]}
+            activeOpacity={0.7}
+            onPress={() =>
+              Alert.alert(
+                'Supabase Configuration',
+                'To connect your own Supabase project:\n\n1. Copy .env.example to .env\n2. Set EXPO_PUBLIC_SUPABASE_URL\n3. Set EXPO_PUBLIC_SUPABASE_ANON_KEY\n\nDevCircle will immediately sync users, posts, and real-time data.'
+              )
+            }>
+            <View style={[styles.itemIconWrap, { backgroundColor: colors.backgroundSecondary }]}>
+              <Ionicons name="key-outline" size={18} color={colors.primary} />
+            </View>
+            <View style={styles.itemTextWrap}>
+              <Text style={[styles.itemTitle, { color: colors.text }]}>How to Link Keys</Text>
+              <Text style={styles.itemSubtitle}>Step-by-step credentials guide</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#64748B" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Mobile APK & Export */}
+        <Text style={styles.groupLabel}>ANDROID APK & EAS BUILD</Text>
+        <View style={[styles.groupCard, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
+          <TouchableOpacity
+            style={[styles.itemRow, { borderBottomWidth: 0 }]}
+            activeOpacity={0.7}
+            onPress={() =>
+              Alert.alert(
+                'Build Android APK',
+                'DevCircle is pre-configured for standalone APK build via EAS!\n\nPackage: com.devcircle.ghana\nProfile: preview (buildType: apk)\n\nRun in terminal:\nnpx eas-cli build -p android --profile preview\n\nEAS will provide a direct download link for the .apk file.'
+              )
+            }>
+            <View style={[styles.itemIconWrap, { backgroundColor: `${colors.primary}15` }]}>
+              <Ionicons name="logo-android" size={18} color={colors.primary} />
+            </View>
+            <View style={styles.itemTextWrap}>
+              <Text style={[styles.itemTitle, { color: colors.text }]}>Android APK Profile</Text>
+              <Text style={styles.itemSubtitle}>eas.json preview: build standalone .apk</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#64748B" />
+          </TouchableOpacity>
+        </View>
+
         {/* About App */}
         <View style={styles.aboutBox}>
           <DevCircleLogo size="sm" showText={true} />
@@ -441,5 +518,16 @@ const styles = StyleSheet.create({
     color: '#EF4444',
     fontSize: 14,
     fontWeight: '700',
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+  },
+  statusBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
 });

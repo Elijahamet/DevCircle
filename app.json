@@ -13,9 +13,11 @@
       "backgroundColor": "#07111F"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.devcircle.ghana"
     },
     "android": {
+      "package": "com.devcircle.ghana",
       "adaptiveIcon": {
         "backgroundColor": "#07111F",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
