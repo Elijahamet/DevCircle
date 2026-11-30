@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   SafeAreaView,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -20,7 +19,7 @@ import { useDevCircle } from '@/context/DevCircleContext';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, colors } = useDevCircle();
+  const { login, colors, themeMode, toggleTheme } = useDevCircle();
 
   const [email, setEmail] = useState('kofi@devcircle.gh');
   const [password, setPassword] = useState('password123');
@@ -31,7 +30,7 @@ export default function LoginScreen() {
   const handleSignIn = () => {
     setError('');
     if (!email.trim()) {
-      setError('Please enter your email address');
+      setError('Please enter your email or username');
       return;
     }
     if (!password || password.length < 6) {
@@ -42,7 +41,7 @@ export default function LoginScreen() {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
-      login(email, password);
+      login(email.trim(), password);
       router.replace('/(tabs)');
     }, 600);
   };
@@ -54,11 +53,13 @@ export default function LoginScreen() {
     router.replace('/(tabs)');
   };
 
-  const handleOAuthPlaceholder = (provider: string) => {
-    Alert.alert(
-      `${provider} Sign-In`,
-      'This is a visual placeholder for frontend demonstration. You can sign in using Demo mode or your email.'
-    );
+  const handleSocialSignIn = (provider: 'GitHub' | 'Google') => {
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      login(`${provider.toLowerCase()}@devcircle.gh`);
+      router.replace('/(tabs)');
+    }, 600);
   };
 
   return (
@@ -66,29 +67,64 @@ export default function LoginScreen() {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}>
+        {/* Top Navigation Bar */}
+        <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
+          <TouchableOpacity
+            style={[styles.backBtn, { backgroundColor: colors.inputBackground, borderColor: colors.cardBorder }]}
+            onPress={() => router.back()}
+            activeOpacity={0.7}>
+            <Ionicons name="arrow-back" size={20} color={colors.text} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={toggleTheme}
+            activeOpacity={0.7}
+            style={[
+              styles.themeToggleBtn,
+              { backgroundColor: colors.inputBackground, borderColor: colors.cardBorder },
+            ]}>
+            <Ionicons
+              name={themeMode === 'dark' ? 'sunny-outline' : 'moon-outline'}
+              size={18}
+              color={themeMode === 'dark' ? '#F59E0B' : colors.text}
+            />
+          </TouchableOpacity>
+        </View>
+
         <ScrollView
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled">
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}>
           {/* Header & Logo */}
           <View style={styles.header}>
-            <DevCircleLogo size="lg" showText={true} />
-            <Text style={[styles.welcomeTitle, { color: colors.text }]}>Welcome Back</Text>
+            <DevCircleLogo size="lg" showText={false} />
+
+            <View style={[styles.ghanaBadge, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}35` }]}>
+              <Text style={styles.flagEmoji}>🇬🇭</Text>
+              <Text style={[styles.ghanaBadgeText, { color: colors.primary }]}>
+                GHANA DEVELOPER NETWORK
+              </Text>
+            </View>
+
+            <Text style={[styles.welcomeTitle, { color: colors.text }]}>
+              Welcome <Text style={{ color: colors.primary }}>Back</Text>
+            </Text>
             <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>
-              Sign in to your DevCircle Ghana developer account
+              Sign in to your DevCircle account to access communities, code & events
             </Text>
           </View>
 
           {/* Form */}
           <View style={styles.form}>
             {error ? (
-              <View style={styles.errorBox}>
+              <View style={[styles.errorBox, { borderColor: `${colors.danger}40` }]}>
                 <Ionicons name="alert-circle" size={18} color={colors.danger} />
-                <Text style={styles.errorBannerText}>{error}</Text>
+                <Text style={[styles.errorBannerText, { color: colors.danger }]}>{error}</Text>
               </View>
             ) : null}
 
             <Input
-              label="Email Address"
+              label="Email Address or Username"
               placeholder="kofi@devcircle.gh"
               value={email}
               onChangeText={(text) => {
@@ -127,16 +163,20 @@ export default function LoginScreen() {
                     },
                   ]}>
                   {rememberMe && (
-                    <Ionicons name="checkmark" size={13} color={colors.textInverse} />
+                    <Ionicons name="checkmark" size={13} color="#07111F" />
                   )}
                 </View>
-                <Text style={[styles.rememberMeText, { color: colors.textSecondary }]}>Remember me</Text>
+                <Text style={[styles.rememberMeText, { color: colors.textSecondary }]}>
+                  Remember me
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() => router.push('/forgot-password')}
                 activeOpacity={0.7}>
-                <Text style={[styles.forgotPasswordText, { color: colors.primary }]}>Forgot Password?</Text>
+                <Text style={[styles.forgotPasswordText, { color: colors.primary }]}>
+                  Forgot Password?
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -148,30 +188,41 @@ export default function LoginScreen() {
               size="lg"
               loading={loading}
               fullWidth={true}
-              style={{ marginTop: Spacing.sm }}
+              style={{ marginTop: Spacing.xs }}
+              rightIcon={<Ionicons name="log-in-outline" size={18} color="#07111F" />}
             />
 
-            {/* Quick Demo Login Pill */}
+            {/* Quick Demo Login Card */}
             <TouchableOpacity
               style={[
                 styles.demoLoginBtn,
                 {
                   backgroundColor: colors.inputBackground,
-                  borderColor: colors.cardBorder,
+                  borderColor: `${colors.primary}40`,
                 },
               ]}
               onPress={handleDemoSignIn}
               activeOpacity={0.8}>
-              <Ionicons name="flash" size={16} color={colors.primary} />
-              <Text style={[styles.demoLoginText, { color: colors.primary }]}>
-                Instant Demo Sign In (Kofi Mensah)
-              </Text>
+              <View style={[styles.demoFlashIcon, { backgroundColor: `${colors.primary}20` }]}>
+                <Ionicons name="flash" size={14} color={colors.primary} />
+              </View>
+              <View style={styles.demoTextWrap}>
+                <Text style={[styles.demoLoginText, { color: colors.text }]}>
+                  Instant Demo Sign In
+                </Text>
+                <Text style={[styles.demoLoginSubtext, { color: colors.textTertiary }]}>
+                  Pre-fills Kofi Mensah (Senior Full-Stack Lead)
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={colors.primary} />
             </TouchableOpacity>
 
             {/* Divider */}
             <View style={styles.dividerRow}>
               <View style={[styles.dividerLine, { backgroundColor: colors.cardBorder }]} />
-              <Text style={[styles.dividerText, { color: colors.textTertiary }]}>or continue with</Text>
+              <Text style={[styles.dividerText, { color: colors.textTertiary }]}>
+                OR CONTINUE WITH
+              </Text>
               <View style={[styles.dividerLine, { backgroundColor: colors.cardBorder }]} />
             </View>
 
@@ -186,7 +237,7 @@ export default function LoginScreen() {
                   },
                 ]}
                 activeOpacity={0.7}
-                onPress={() => handleOAuthPlaceholder('GitHub')}>
+                onPress={() => handleSocialSignIn('GitHub')}>
                 <Ionicons name="logo-github" size={20} color={colors.text} />
                 <Text style={[styles.oauthButtonText, { color: colors.text }]}>GitHub</Text>
               </TouchableOpacity>
@@ -200,7 +251,7 @@ export default function LoginScreen() {
                   },
                 ]}
                 activeOpacity={0.7}
-                onPress={() => handleOAuthPlaceholder('Google')}>
+                onPress={() => handleSocialSignIn('Google')}>
                 <Ionicons name="logo-google" size={19} color="#EA4335" />
                 <Text style={[styles.oauthButtonText, { color: colors.text }]}>Google</Text>
               </TouchableOpacity>
@@ -210,7 +261,7 @@ export default function LoginScreen() {
           {/* Footer Create Account */}
           <View style={styles.footer}>
             <Text style={[styles.footerText, { color: colors.textSecondary }]}>
-              Do not have an account?{' '}
+              Don&apos;t have an account?{' '}
             </Text>
             <TouchableOpacity onPress={() => router.push('/register')} activeOpacity={0.7}>
               <Text style={[styles.createAccountLink, { color: colors.primary }]}>
@@ -227,29 +278,69 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#07111F',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderBottomWidth: 1,
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeToggleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollContent: {
     paddingHorizontal: Spacing.xl,
-    paddingTop: Spacing.xl,
+    paddingTop: Spacing.md,
     paddingBottom: Spacing.xxl,
   },
   header: {
     alignItems: 'center',
-    marginBottom: Spacing.xxl,
+    marginBottom: Spacing.xl,
+  },
+  ghanaBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: Radius.full,
+    borderWidth: 1,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.sm,
+  },
+  flagEmoji: {
+    fontSize: 13,
+  },
+  ghanaBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
   welcomeTitle: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '800',
-    color: '#F8FAFC',
-    marginTop: Spacing.lg,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   welcomeSubtitle: {
-    fontSize: 14,
-    color: '#94A3B8',
+    fontSize: 13.5,
     textAlign: 'center',
-    maxWidth: 280,
+    lineHeight: 19,
+    maxWidth: 320,
   },
   form: {
     width: '100%',
@@ -260,13 +351,11 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: 'rgba(239, 68, 68, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
     borderRadius: Radius.md,
     padding: 12,
     marginBottom: Spacing.md,
   },
   errorBannerText: {
-    color: '#EF4444',
     fontSize: 13,
     fontWeight: '500',
     flex: 1,
@@ -276,6 +365,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.lg,
+    marginTop: 2,
   },
   rememberMeRow: {
     flexDirection: 'row',
@@ -287,61 +377,61 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 4,
     borderWidth: 1.5,
-    borderColor: '#33455E',
-    backgroundColor: '#182536',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: {
-    backgroundColor: '#19E68C',
-    borderColor: '#19E68C',
-  },
   rememberMeText: {
     fontSize: 13,
-    color: '#94A3B8',
   },
   forgotPasswordText: {
     fontSize: 13,
-    color: '#19E68C',
     fontWeight: '600',
   },
   demoLoginBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#0F2132',
-    borderWidth: 1,
-    borderColor: 'rgba(25, 230, 140, 0.3)',
-    borderRadius: Radius.md,
-    paddingVertical: 12,
+    padding: 12,
+    borderRadius: Radius.lg,
+    borderWidth: 1.5,
     marginTop: Spacing.md,
+    gap: 10,
+  },
+  demoFlashIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  demoTextWrap: {
+    flex: 1,
   },
   demoLoginText: {
-    color: '#19E68C',
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
+  },
+  demoLoginSubtext: {
+    fontSize: 11,
+    marginTop: 1,
   },
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: Spacing.xl,
+    marginVertical: Spacing.lg,
+    gap: Spacing.md,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#1F3146',
   },
   dividerText: {
-    color: '#64748B',
-    fontSize: 12,
-    paddingHorizontal: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   oauthContainer: {
     flexDirection: 'row',
-    gap: 12,
+    gap: Spacing.md,
   },
   oauthButton: {
     flex: 1,
@@ -349,14 +439,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#182536',
-    borderWidth: 1,
-    borderColor: '#263548',
-    borderRadius: Radius.md,
     paddingVertical: 12,
+    borderRadius: Radius.md,
+    borderWidth: 1,
   },
   oauthButtonText: {
-    color: '#F8FAFC',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -367,11 +454,9 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xxl,
   },
   footerText: {
-    color: '#94A3B8',
     fontSize: 14,
   },
   createAccountLink: {
-    color: '#19E68C',
     fontSize: 14,
     fontWeight: '700',
   },

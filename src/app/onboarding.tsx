@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ScrollView,
   SafeAreaView,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,9 +38,9 @@ const SLIDES: Slide[] = [
     icon: 'people',
     accent: '#19E68C',
     points: [
-      { icon: 'shield-checkmark', text: 'Verified Ghanaian tech engineers & mentors' },
+      { icon: 'shield-checkmark', text: 'Verified Ghanaian tech engineers, leads & mentors' },
       { icon: 'chatbubbles', text: 'Active technical debates & architecture advice' },
-      { icon: 'location', text: 'Local tech hubs (MEST, Ashesi, KNUST, UG)' },
+      { icon: 'location', text: 'Local tech hubs (MEST, Ashesi, KNUST, UG & diaspora)' },
     ],
   },
   {
@@ -47,27 +48,41 @@ const SLIDES: Slide[] = [
     badge: 'SHOWCASE & CODE SNIPPETS',
     title: 'Share What You Build',
     subtitle:
-      'Showcase open-source projects, post syntax-highlighted code snippets, and solve real production problems.',
+      'Showcase open-source projects, post syntax-highlighted code snippets, and solve real production challenges.',
     icon: 'code-slash',
     accent: '#38BDF8',
     points: [
-      { icon: 'terminal', text: 'Full code editor with TypeScript, Python & Go' },
-      { icon: 'rocket', text: 'Showcase repositories with live demos & GitHub' },
+      { icon: 'terminal', text: 'Full code editor with TypeScript, Python, Go & SQL' },
+      { icon: 'rocket', text: 'Showcase repositories with live demos & GitHub metrics' },
       { icon: 'card', text: 'Fintech insights: Paystack, MoMo & Hubtel webhooks' },
     ],
   },
   {
     id: '3',
+    badge: 'COMMUNITIES & TECH CLUBS',
+    title: 'Build & Join Tech Groups',
+    subtitle:
+      'Create and join specialized developer groups for Mobile, AI, Fintech, DevOps, and campus chapters.',
+    icon: 'planet',
+    accent: '#A855F7',
+    points: [
+      { icon: 'people-circle', text: 'Niche groups: React Native, Flutter, Go, Cloud & AI' },
+      { icon: 'share-social', text: 'Share group resources, roadmaps & architecture tips' },
+      { icon: 'school', text: 'Campus chapters across Ghanaian universities' },
+    ],
+  },
+  {
+    id: '4',
     badge: 'CAREERS & EVENTS',
     title: 'Discover Tech Opportunities',
     subtitle:
-      'Find local Ghanaian hackathons, tech meetups, internships, and high-paying remote roles with global startups.',
+      'Find Ghanaian hackathons, tech meetups, internships, and high-paying remote roles with global tech startups.',
     icon: 'trending-up',
-    accent: '#A855F7',
+    accent: '#F59E0B',
     points: [
-      { icon: 'calendar', text: 'Accra DevFest, React Accra & Python Ghana' },
-      { icon: 'briefcase', text: 'Curated developer jobs and tech internships' },
-      { icon: 'school', text: 'Fellowships, mentorships & student communities' },
+      { icon: 'calendar', text: 'Accra DevFest, React Accra, Python Ghana & GDG meetups' },
+      { icon: 'briefcase', text: 'Curated developer jobs, remote gigs & internships' },
+      { icon: 'trophy', text: 'Hackathons, prize bounties & fellowship programs' },
     ],
   },
 ];
@@ -78,6 +93,8 @@ export default function OnboardingScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const scrollRef = useRef<any>(null);
 
+  const isLastSlide = currentIndex === SLIDES.length - 1;
+
   const handleNext = () => {
     if (currentIndex < SLIDES.length - 1) {
       scrollRef.current?.scrollTo({
@@ -86,18 +103,26 @@ export default function OnboardingScreen() {
       });
       setCurrentIndex(currentIndex + 1);
     } else {
-      finishOnboarding();
+      router.push('/register');
     }
   };
 
-  const finishOnboarding = () => {
+  const handleFinishAsGuest = () => {
     completeOnboarding();
     router.replace('/(tabs)');
   };
 
   const handleSkip = () => {
-    completeOnboarding();
-    router.replace('/(tabs)');
+    // Scroll directly to final slide to let user choose sign up or sign in
+    if (!isLastSlide) {
+      scrollRef.current?.scrollTo({
+        x: (SLIDES.length - 1) * width,
+        animated: true,
+      });
+      setCurrentIndex(SLIDES.length - 1);
+    } else {
+      handleFinishAsGuest();
+    }
   };
 
   return (
@@ -123,14 +148,21 @@ export default function OnboardingScreen() {
           </TouchableOpacity>
 
           {/* Skip Button */}
-          <TouchableOpacity onPress={handleSkip} activeOpacity={0.7} style={styles.skipBtn}>
-            <Text style={[styles.skipText, { color: colors.textSecondary }]}>Skip</Text>
-            <Ionicons name="chevron-forward" size={14} color={colors.textSecondary} />
-          </TouchableOpacity>
+          {!isLastSlide ? (
+            <TouchableOpacity onPress={handleSkip} activeOpacity={0.7} style={styles.skipBtn}>
+              <Text style={[styles.skipText, { color: colors.textSecondary }]}>Skip</Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.textSecondary} />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={handleFinishAsGuest} activeOpacity={0.7} style={styles.skipBtn}>
+              <Text style={[styles.skipText, { color: colors.textSecondary }]}>Guest</Text>
+              <Ionicons name="arrow-forward" size={14} color={colors.textSecondary} />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
-      {/* 3 Intro Slides */}
+      {/* 4 Intro Slides */}
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -221,44 +253,85 @@ export default function OnboardingScreen() {
         {/* Pagination Dots */}
         <View style={styles.paginationRow}>
           {SLIDES.map((_, i) => (
-            <View
+            <TouchableOpacity
               key={i}
-              style={[
-                styles.dot,
-                { backgroundColor: colors.border },
-                currentIndex === i && [styles.activeDot, { backgroundColor: colors.primary }],
-              ]}
-            />
+              onPress={() => {
+                scrollRef.current?.scrollTo({ x: i * width, animated: true });
+                setCurrentIndex(i);
+              }}>
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: colors.border },
+                  currentIndex === i && [styles.activeDot, { backgroundColor: colors.primary }],
+                ]}
+              />
+            </TouchableOpacity>
           ))}
         </View>
 
-        {/* Action Button: Next or Get Started */}
-        <View style={styles.buttonContainer}>
-          <Button
-            title={currentIndex === SLIDES.length - 1 ? 'Get Started' : 'Next'}
-            onPress={handleNext}
-            variant="primary"
-            size="lg"
-            fullWidth={true}
-            rightIcon={
-              <Ionicons
-                name={currentIndex === SLIDES.length - 1 ? 'rocket-outline' : 'arrow-forward'}
-                size={18}
-                color={themeMode === 'dark' ? '#07111F' : '#FFFFFF'}
+        {/* Action Buttons */}
+        {!isLastSlide ? (
+          <>
+            <View style={styles.buttonContainer}>
+              <Button
+                title="Continue"
+                onPress={handleNext}
+                variant="primary"
+                size="lg"
+                fullWidth={true}
+                rightIcon={
+                  <Ionicons
+                    name="arrow-forward"
+                    size={18}
+                    color={themeMode === 'dark' ? '#07111F' : '#FFFFFF'}
+                  />
+                }
               />
-            }
-          />
-        </View>
+            </View>
 
-        {/* Direct Sign In option */}
-        <View style={styles.signInRow}>
-          <Text style={[styles.haveAccountText, { color: colors.textSecondary }]}>
-            Already have an account?{' '}
-          </Text>
-          <TouchableOpacity onPress={() => router.push('/login')} activeOpacity={0.7}>
-            <Text style={[styles.signInLink, { color: colors.primary }]}>Sign In</Text>
-          </TouchableOpacity>
-        </View>
+            {/* Direct Sign In option */}
+            <View style={styles.signInRow}>
+              <Text style={[styles.haveAccountText, { color: colors.textSecondary }]}>
+                Already have an account?{' '}
+              </Text>
+              <TouchableOpacity onPress={() => router.push('/login')} activeOpacity={0.7}>
+                <Text style={[styles.signInLink, { color: colors.primary }]}>Sign In</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          /* Final Slide: Direct Sign Up vs Sign In vs Guest */
+          <View style={styles.finalActionsContainer}>
+            <Button
+              title="Create Free Account"
+              onPress={() => router.push('/register')}
+              variant="primary"
+              size="lg"
+              fullWidth={true}
+              icon={<Ionicons name="rocket-outline" size={18} color="#07111F" />}
+            />
+
+            <Button
+              title="Sign In to Existing Account"
+              onPress={() => router.push('/login')}
+              variant="secondary"
+              size="md"
+              fullWidth={true}
+              icon={<Ionicons name="log-in-outline" size={18} color={colors.primary} />}
+              style={{ marginTop: Spacing.sm }}
+            />
+
+            <TouchableOpacity
+              onPress={handleFinishAsGuest}
+              activeOpacity={0.7}
+              style={styles.guestLinkBtn}>
+              <Text style={[styles.guestLinkText, { color: colors.textTertiary }]}>
+                Explore DevCircle as Guest →
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -308,30 +381,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.sm,
   },
   illustrationCard: {
     width: '100%',
-    height: 220,
+    height: 200,
     borderRadius: Radius.xl,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
     position: 'relative',
     overflow: 'hidden',
   },
   outerCircle: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   innerCircle: {
-    width: 105,
-    height: 105,
-    borderRadius: 52.5,
+    width: 95,
+    height: 95,
+    borderRadius: 47.5,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -348,7 +422,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
   },
   badgePillText: {
-    fontSize: 10.5,
+    fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
@@ -358,16 +432,16 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
   },
   title: {
-    fontSize: 23,
+    fontSize: 22,
     fontWeight: '800',
     textAlign: 'center',
     marginBottom: 6,
-    lineHeight: 29,
+    lineHeight: 28,
   },
   subtitle: {
-    fontSize: 13.5,
+    fontSize: 13,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 19,
   },
   pointsCard: {
     width: '100%',
@@ -395,14 +469,14 @@ const styles = StyleSheet.create({
   },
   bottomControls: {
     paddingHorizontal: Spacing.xl,
-    paddingBottom: Spacing.xl,
+    paddingBottom: Platform.OS === 'ios' ? Spacing.xl : Spacing.lg,
     alignItems: 'center',
   },
   paginationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
   },
   dot: {
     width: 8,
@@ -410,7 +484,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   activeDot: {
-    width: 24,
+    width: 26,
     height: 8,
     borderRadius: 4,
   },
@@ -420,7 +494,7 @@ const styles = StyleSheet.create({
   signInRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: Spacing.md,
+    marginTop: Spacing.sm,
   },
   haveAccountText: {
     fontSize: 13.5,
@@ -428,5 +502,18 @@ const styles = StyleSheet.create({
   signInLink: {
     fontSize: 13.5,
     fontWeight: '700',
+  },
+  finalActionsContainer: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  guestLinkBtn: {
+    marginTop: Spacing.md,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  guestLinkText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
