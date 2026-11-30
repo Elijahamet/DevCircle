@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Linking,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
@@ -19,6 +20,7 @@ import { PostCard } from '@/components/PostCard';
 import { ProjectCard } from '@/components/ProjectCard';
 import { EmptyState } from '@/components/EmptyState';
 import { ConnectionsModal } from '@/components/ConnectionsModal';
+import { ChangeAvatarModal, AvatarSourceInfo } from '@/components/ChangeAvatarModal';
 import { useDevCircle } from '@/context/DevCircleContext';
 
 const { width } = Dimensions.get('window');
@@ -28,12 +30,23 @@ type ProfileTab = 'posts' | 'media' | 'projects' | 'about';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { currentUser, posts, projects, colors, users, followingUserIds } = useDevCircle();
+  const { currentUser, updateCurrentUser, posts, projects, colors, users, followingUserIds } = useDevCircle();
   const [activeTab, setActiveTab] = useState<ProfileTab>('posts');
 
   // Connections modal state
   const [connectionsVisible, setConnectionsVisible] = useState(false);
   const [connectionsTab, setConnectionsTab] = useState<'followers' | 'following'>('followers');
+
+  // Change avatar modal state
+  const [avatarModalVisible, setAvatarModalVisible] = useState(false);
+
+  const handleAvatarChanged = (newUri: string, info: AvatarSourceInfo) => {
+    updateCurrentUser({ avatar: newUri });
+    Alert.alert(
+      'Profile Picture Updated',
+      `Your profile picture has been updated (${info.sourceLabel}).`
+    );
+  };
 
   const userPosts = useMemo(() => {
     return posts.filter(
@@ -128,13 +141,21 @@ export default function ProfileScreen() {
             },
           ]}>
           <View style={styles.avatarRow}>
-            <Avatar
-              url={currentUser.avatar}
-              name={currentUser.name}
-              size={76}
-              isVerified={currentUser.isVerified}
-              showBorder={true}
-            />
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setAvatarModalVisible(true)}
+              style={styles.avatarButtonWrapper}>
+              <Avatar
+                url={currentUser.avatar}
+                name={currentUser.name}
+                size={76}
+                isVerified={currentUser.isVerified}
+                showBorder={true}
+              />
+              <View style={[styles.avatarCameraBadge, { backgroundColor: colors.primary }]}>
+                <Ionicons name="camera" size={13} color="#07111F" />
+              </View>
+            </TouchableOpacity>
 
             <View
               style={[
@@ -631,6 +652,15 @@ export default function ProfileScreen() {
         followersList={followersList}
         followingList={followingList}
       />
+
+      {/* Change Avatar Modal (Photos / Files / Camera / Presets) */}
+      <ChangeAvatarModal
+        visible={avatarModalVisible}
+        onClose={() => setAvatarModalVisible(false)}
+        currentAvatar={currentUser.avatar}
+        userName={currentUser.name}
+        onAvatarSelected={handleAvatarChanged}
+      />
     </SafeAreaView>
   );
 }
@@ -638,6 +668,21 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  avatarButtonWrapper: {
+    position: 'relative',
+  },
+  avatarCameraBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#07111F',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   header: {
     height: 56,

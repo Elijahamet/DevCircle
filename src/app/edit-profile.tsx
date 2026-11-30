@@ -12,10 +12,13 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { Spacing } from '@/constants/theme';
+import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
+import { Radius, Spacing } from '@/constants/theme';
 import { Avatar } from '@/components/Avatar';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
+import { ChangeAvatarModal, AvatarSourceInfo } from '@/components/ChangeAvatarModal';
 import { useDevCircle } from '@/context/DevCircleContext';
 
 export default function EditProfileScreen() {
@@ -23,6 +26,10 @@ export default function EditProfileScreen() {
   const { currentUser, updateCurrentUser, colors } = useDevCircle();
 
   const [avatar, setAvatar] = useState(currentUser.avatar);
+  const [avatarSourceLabel, setAvatarSourceLabel] = useState<string>('');
+  const [avatarModalVisible, setAvatarModalVisible] = useState(false);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
   const [name, setName] = useState(currentUser.name);
   const [username, setUsername] = useState(currentUser.username);
   const [role, setRole] = useState(currentUser.role);
@@ -35,6 +42,110 @@ export default function EditProfileScreen() {
   const [education, setEducation] = useState(currentUser.education || '');
   const [experience, setExperience] = useState(currentUser.experience || '');
   const [saving, setSaving] = useState(false);
+
+  // 1. Direct Upload from Photos
+  const handlePickFromPhotos = async () => {
+    try {
+      setAvatarUploading(true);
+      if (Platform.OS !== 'web') {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert(
+            'Photos Permission Needed',
+            'Please grant DevCircle access to your Photos library to upload a profile picture.'
+          );
+          setAvatarUploading(false);
+          return;
+        }
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.9,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setAvatar(asset.uri);
+        setAvatarSourceLabel('Uploaded from Photos');
+      }
+    } catch (error) {
+      console.warn('Error picking image from photos:', error);
+      Alert.alert('Upload Error', 'Could not access device photos.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  // 2. Direct Upload from Files
+  const handlePickFromFiles = async () => {
+    try {
+      setAvatarUploading(true);
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['image/*'],
+        copyToCacheDirectory: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setAvatar(asset.uri);
+        setAvatarSourceLabel(`Uploaded from Files: ${asset.name || 'image'}`);
+      }
+    } catch (error) {
+      console.warn('Error picking document file:', error);
+      Alert.alert('Upload Error', 'Could not open device file picker.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  // 3. Take Photo with Camera
+  const handleTakePhoto = async () => {
+    try {
+      setAvatarUploading(true);
+      if (Platform.OS !== 'web') {
+        const perm = await ImagePicker.requestCameraPermissionsAsync();
+        if (!perm.granted) {
+          Alert.alert(
+            'Camera Permission Needed',
+            'Please grant DevCircle access to your camera to take a profile picture.'
+          );
+          setAvatarUploading(false);
+          return;
+        }
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.9,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setAvatar(asset.uri);
+        setAvatarSourceLabel('Captured from Camera');
+      }
+    } catch (error) {
+      console.warn('Error taking photo with camera:', error);
+      Alert.alert('Camera Error', 'Could not open camera.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const handleAvatarSelected = (newUri: string, info: AvatarSourceInfo) => {
+    setAvatar(newUri);
+    setAvatarSourceLabel(info.sourceLabel);
+  };
+
+  const handleResetAvatar = () => {
+    setAvatar(currentUser.avatar);
+    setAvatarSourceLabel('');
+  };
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -116,8 +227,81 @@ export default function EditProfileScreen() {
           keyboardShouldPersistTaps="handled">
           {/* Avatar edit section */}
           <View style={styles.avatarSection}>
-            <Avatar url={avatar} name={name} size={84} showBorder={true} />
-            <Text style={styles.avatarHint}>Current Profile Picture</Text>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setAvatarModalVisible(true)}
+              style={styles.avatarTouchWrapper}>
+              <Avatar url={avatar} name={name} size={92} showBorder={true} />
+              <View style={[styles.avatarCameraBadge, { backgroundColor: colors.primary }]}>
+                <Ionicons name="camera" size={16} color="#07111F" />
+              </View>
+            </TouchableOpacity>
+
+            {avatarSourceLabel ? (
+              <View style={[styles.sourceBadge, { backgroundColor: `${colors.primary}20` }]}>
+                <Ionicons name="checkmark-circle" size={13} color={colors.primary} />
+                <Text style={[styles.sourceBadgeText, { color: colors.primary }]}>
+                  {avatarSourceLabel}
+                </Text>
+                <TouchableOpacity onPress={handleResetAvatar} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                  <Text style={[styles.resetText, { color: colors.textTertiary }]}>Reset</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <Text style={[styles.avatarHint, { color: colors.textSecondary }]}>
+                Tap avatar or choose upload method below
+              </Text>
+            )}
+
+            {/* Quick Upload Buttons: Photos vs Files */}
+            <View style={styles.quickUploadRow}>
+              <TouchableOpacity
+                style={[
+                  styles.quickUploadBtn,
+                  { backgroundColor: colors.inputBackground, borderColor: colors.primary },
+                ]}
+                activeOpacity={0.8}
+                onPress={handlePickFromPhotos}
+                disabled={avatarUploading}>
+                <Ionicons name="images" size={17} color={colors.primary} />
+                <Text style={[styles.quickUploadText, { color: colors.text }]}>Photos</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.quickUploadBtn,
+                  { backgroundColor: colors.inputBackground, borderColor: '#38BDF8' },
+                ]}
+                activeOpacity={0.8}
+                onPress={handlePickFromFiles}
+                disabled={avatarUploading}>
+                <Ionicons name="folder-open" size={17} color="#38BDF8" />
+                <Text style={[styles.quickUploadText, { color: colors.text }]}>Files</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.quickUploadBtn,
+                  { backgroundColor: colors.inputBackground, borderColor: colors.cardBorder },
+                ]}
+                activeOpacity={0.8}
+                onPress={handleTakePhoto}
+                disabled={avatarUploading}>
+                <Ionicons name="camera" size={17} color="#F59E0B" />
+                <Text style={[styles.quickUploadText, { color: colors.text }]}>Camera</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.quickUploadBtn,
+                  { backgroundColor: colors.inputBackground, borderColor: colors.cardBorder },
+                ]}
+                activeOpacity={0.8}
+                onPress={() => setAvatarModalVisible(true)}>
+                <Ionicons name="ellipsis-horizontal" size={17} color={colors.textSecondary} />
+                <Text style={[styles.quickUploadText, { color: colors.textSecondary }]}>More</Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <Input
@@ -226,6 +410,15 @@ export default function EditProfileScreen() {
           />
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Change Avatar Sheet Modal */}
+      <ChangeAvatarModal
+        visible={avatarModalVisible}
+        onClose={() => setAvatarModalVisible(false)}
+        currentAvatar={avatar}
+        userName={name}
+        onAvatarSelected={handleAvatarSelected}
+      />
     </SafeAreaView>
   );
 }
@@ -265,11 +458,63 @@ const styles = StyleSheet.create({
   avatarSection: {
     alignItems: 'center',
     marginVertical: Spacing.md,
-    gap: 8,
+    gap: 10,
+  },
+  avatarTouchWrapper: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarCameraBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#07111F',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatarHint: {
     fontSize: 12,
-    color: '#94A3B8',
+  },
+  sourceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  sourceBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  resetText: {
+    fontSize: 11,
+    textDecorationLine: 'underline',
+    marginLeft: 4,
+  },
+  quickUploadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+  },
+  quickUploadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: Radius.md,
+    borderWidth: 1.5,
+  },
+  quickUploadText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   sectionHeader: {
     fontSize: 11,
