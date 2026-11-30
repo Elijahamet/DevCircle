@@ -120,3 +120,37 @@ export const supabaseAuth = {
     return await supabase.auth.getUser();
   },
 };
+
+// Database queries helper
+export const supabaseDb = {
+  fetchPosts: async () => {
+    if (!isSupabaseConfigured()) return { data: null, error: null };
+    return await supabase
+      .from('posts')
+      .select('*, author:profiles(*)')
+      .order('created_at', { ascending: false });
+  },
+
+  insertPost: async (postData: Record<string, any>) => {
+    if (!isSupabaseConfigured()) return { data: null, error: null };
+    return await supabase.from('posts').insert(postData).select();
+  },
+
+  fetchCommunities: async () => {
+    if (!isSupabaseConfigured()) return { data: null, error: null };
+    return await supabase
+      .from('communities')
+      .select('*')
+      .order('created_at', { ascending: false });
+  },
+
+  insertCommunity: async (communityData: Record<string, any>) => {
+    if (!isSupabaseConfigured()) return { data: null, error: null };
+    return await supabase.from('communities').insert(communityData).select();
+  },
+
+  syncProfile: async (profileData: Record<string, any>) => {
+    if (!isSupabaseConfigured()) return { data: null, error: null };
+    return await supabase.from('profiles').upsert(profileData);
+  },
+};

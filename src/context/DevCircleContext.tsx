@@ -23,6 +23,7 @@ import {
   MOCK_COMMUNITIES,
 } from '@/data/mockData';
 import { Themes, ThemeType, ThemeColors } from '@/constants/theme';
+import { supabaseAuth, isSupabaseConfigured } from '@/lib/supabase';
 
 interface CreatePostInput {
   type: PostType;
@@ -527,11 +528,14 @@ export const DevCircleProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     persist(STORAGE_KEYS.RECENT_SEARCHES, []);
   };
 
-  const login = (email: string) => {
+  const login = (email: string, password?: string) => {
     setIsAuthenticated(true);
     setIsOnboarded(true);
     persist(STORAGE_KEYS.AUTH, true);
     persist(STORAGE_KEYS.ONBOARDED, true);
+    if (isSupabaseConfigured() && password) {
+      supabaseAuth.signIn(email, password).catch(() => {});
+    }
   };
 
   const logout = () => {
@@ -539,6 +543,9 @@ export const DevCircleProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setIsOnboarded(false); // Reset so landing pages show upon logout
     persist(STORAGE_KEYS.AUTH, false);
     persist(STORAGE_KEYS.ONBOARDED, false);
+    if (isSupabaseConfigured()) {
+      supabaseAuth.signOut().catch(() => {});
+    }
   };
 
   const completeOnboarding = () => {
