@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Animated, TouchableOpacity, Platform } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useDevCircle } from '@/context/DevCircleContext';
+
+const devCircleLogoSource = require('../../assets/images/devcircle-logo.png');
 
 interface DevCircleLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -9,6 +12,7 @@ interface DevCircleLogoProps {
   textSize?: number;
   interactive?: boolean;
   onPress?: () => void;
+  useImage?: boolean;
 }
 
 export const DevCircleLogo: React.FC<DevCircleLogoProps> = ({
@@ -17,6 +21,7 @@ export const DevCircleLogo: React.FC<DevCircleLogoProps> = ({
   textSize,
   interactive = true,
   onPress,
+  useImage = true,
 }) => {
   const { colors } = useDevCircle();
   const isNative = Platform.OS !== 'web';
@@ -137,32 +142,47 @@ export const DevCircleLogo: React.FC<DevCircleLogoProps> = ({
             {
               width: dim.boxSize,
               height: dim.boxSize,
-              borderRadius: dim.boxSize * 0.32,
-              borderWidth: dim.borderW,
-              backgroundColor: colors.inputBackground,
+              borderRadius: dim.boxSize * 0.3,
+              borderWidth: useImage ? 0 : dim.borderW,
+              backgroundColor: useImage ? 'transparent' : colors.inputBackground,
               borderColor: colors.primary,
               transform: [{ rotate: spin }],
+              overflow: 'hidden',
             },
           ]}>
-          {/* Modern code bracket mark */}
-          <View style={styles.innerMark}>
-            <Ionicons name="code-slash" size={dim.iconSize} color={colors.primary} />
-          </View>
+          {useImage ? (
+            <Image
+              source={devCircleLogoSource}
+              style={{
+                width: dim.boxSize,
+                height: dim.boxSize,
+                borderRadius: dim.boxSize * 0.3,
+              }}
+              contentFit="cover"
+            />
+          ) : (
+            <>
+              {/* Modern code bracket mark */}
+              <View style={styles.innerMark}>
+                <Ionicons name="code-slash" size={dim.iconSize} color={colors.primary} />
+              </View>
 
-          {/* Pulsing Tech Dot Highlight */}
-          <Animated.View
-            style={[
-              styles.glowDot,
-              {
-                width: dim.boxSize * 0.22,
-                height: dim.boxSize * 0.22,
-                borderRadius: (dim.boxSize * 0.22) / 2,
-                backgroundColor: colors.primary,
-                borderColor: colors.background,
-                transform: [{ scale: pulseAnim }],
-              },
-            ]}
-          />
+              {/* Pulsing Tech Dot Highlight */}
+              <Animated.View
+                style={[
+                  styles.glowDot,
+                  {
+                    width: dim.boxSize * 0.22,
+                    height: dim.boxSize * 0.22,
+                    borderRadius: (dim.boxSize * 0.22) / 2,
+                    backgroundColor: colors.primary,
+                    borderColor: colors.background,
+                    transform: [{ scale: pulseAnim }],
+                  },
+                ]}
+              />
+            </>
+          )}
         </Animated.View>
       </View>
 
